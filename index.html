@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Vocabulary Builder — Richard St. John: Success is a continuous journey</title>
+  <style>
+    :root{--accent:#0b6efd;--muted:#6b7280;--card:#fff;--bg:#f8fafc}
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial}
+    body{background:var(--bg);display:flex;align-items:flex-start;justify-content:center;padding:28px}
+    .container{width:100%;max-width:1100px}
+    .banner{background:linear-gradient(90deg,#0b6efd,#064ecf);color:#fff;border-radius:14px;padding:18px;display:flex;gap:16px;align-items:center;margin-bottom:18px}
+    .banner .avatar{width:84px;height:84px;border-radius:12px;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+    .card{background:var(--card);border-radius:12px;padding:16px;box-shadow:0 6px 18px rgba(9,10,11,0.06)}
+    .grid{display:grid;grid-template-columns:360px 1fr;gap:18px}
+    .word{background:#fff;border-radius:8px;padding:10px;display:flex;align-items:center;justify-content:space-between;border:1px solid #ececec;cursor:grab}
+    .slot{background:#fbfdff;border-radius:10px;padding:12px;border:1px dashed #cbd5e1;min-height:64px;display:flex;flex-direction:column;gap:8px}
+    button{background:var(--accent);color:white;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+    .ghost{background:transparent;color:var(--accent);border:1px solid rgba(11,110,253,0.12)}
+    footer{margin-top:14px;text-align:right;color:var(--muted);font-size:13px}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}} 
+  </style>
+</head>
+<body>
+  <main class="container">
+    <section class="banner">
+      <div class="avatar">RS</div>
+      <div style="flex:1">
+        <h1 style="margin:0">Vocabulary Builder</h1>
+        <p style="margin:0.2em 0 0;font-size:13px;opacity:0.95">Words pulled from Richard St. John's TED talk: "Success is a continuous journey".</p>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:12px;opacity:0.9">Source</div>
+        <div style="font-weight:700;font-size:14px">TED / YouTube</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <aside class="card" style="height:560px;overflow:auto">
+        <h2>Word Bank</h2>
+        <div id="wordList"></div>
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <button id="shuffleBtn">Shuffle</button>
+          <button class="ghost" id="addWordBtn">+ Add</button>
+          <button class="ghost" id="resetBtn">Reset</button>
+        </div>
+      </aside>
+
+      <section class="card" style="height:560px;display:flex;flex-direction:column;gap:12px">
+        <h2>Practice Slots</h2>
+        <div id="slots"></div>
+        <div style="margin-top:auto;display:flex;gap:8px">
+          <button id="checkBtn">Check</button>
+          <button class="ghost" id="quizBtn">Quiz</button>
+          <button class="ghost" id="exportBtn">Export</button>
+        </div>
+        <footer>
+          <span id="statusText">Ready.</span>
+        </footer>
+      </section>
+    </div>
+
+    <p style="font-size:12px;color:#6b7280;margin-top:10px">Note: word selection based on published transcript and summaries. Source: TED Talk "Success is a continuous journey" (YouTube). See citations in editor.</p>
+  </main>
+
+  <template id="wordTpl"><div class="word" draggable="true"><div class="label"></div><div><button class="pron">🔊</button></div></div></template>
+  <template id="slotTpl"><div class="slot"><div class="definition"></div><input type="text" placeholder="Type or drop word"/><div class="expected" style="opacity:0.85;font-size:13px"></div><div class="fb" style="font-size:13px"></div></div></template>
+
+  <script>
+    // Initial words curated from the talk's transcript and summaries: complacency, continuous, principles, sustain, wellbeing, innovate, disciplined, regain, distracted, creative block
+    const INITIAL_WORDS = [
+      {word:'complacency', def:"A feeling of self-satisfaction especially when accompanied by unawareness of actual dangers or deficiencies."},
+      {word:'continuous', def:"Uninterrupted in time; without cessation."},
+      {word:'principles', def:"Fundamental truths or propositions that serve as the foundation for a system of belief or behavior."},
+      {word:'sustain', def:"To support, uphold, or keep going over time."},
+      {word:'wellbeing', def:"The state of being comfortable, healthy, or happy."},
+      {word:'innovate', def:"Make changes in something established, especially by introducing new methods or ideas."},
+      {word:'disciplined', def:"Showing a controlled form of behavior or way of working."},
+      {word:'regain', def:"Obtain possession or use of something again."},
+      {word:'distracted', def:"Unable to concentrate because one's attention is diverted."},
+      {word:'creativity', def:"The use of imagination or original ideas to create something; inventiveness."}
+    ];
+
+    const state = {words: JSON.parse(localStorage.getItem('rsj_words'))||INITIAL_WORDS.slice(), slots:4};
+    const wordList = document.getElementById('wordList'); const slotsEl = document.getElementById('slots'); const status = document.getElementById('statusText');
+
+    function save(){ localStorage.setItem('rsj_words', JSON.stringify(state.words)); }
+    function renderWords(){ wordList.innerHTML=''; state.words.forEach((w,i)=>{ const tpl = document.getElementById('wordTpl').content.cloneNode(true); const node = tpl.querySelector('.word'); node.dataset.index=i; tpl.querySelector('.label').textContent=w.word; tpl.querySelector('.pron').addEventListener('click',()=>speak(w.word)); node.addEventListener('dragstart',ev=>{ ev.dataTransfer.setData('text/plain',i); }); node.addEventListener('dblclick', ()=>{const s=[...slotsEl.querySelectorAll('.slot')].find(x=>!x.dataset.assigned); if(s) assign(i,s);}); wordList.appendChild(tpl); }); }
+    function renderSlots(){ slotsEl.innerHTML=''; for(let i=0;i<state.slots;i++){ const tpl = document.getElementById('slotTpl').content.cloneNode(true); const slot = tpl.querySelector('.slot'); slot.dataset.index=i; slot.querySelector('.definition').textContent='Definition: —'; slot.querySelector('input').addEventListener('input',()=>{ slot.dataset.assigned = slot.querySelector('input').value ? 'typed':'' }); slot.addEventListener('dragover',e=>e.preventDefault()); slot.addEventListener('drop',e=>{ e.preventDefault(); const idx = parseInt(e.dataTransfer.getData('text/plain'),10); assign(idx,slot); }); slotsEl.appendChild(tpl); } }
+    function assign(idx,slot){ const w = state.words[idx]; slot.dataset.assigned = idx; slot.querySelector('.definition').textContent = w.def; slot.querySelector('input').value = w.word; slot.querySelector('.expected').textContent = 'expected: ' + w.word; slot.querySelector('.fb').textContent=''; status.textContent = 'Placed “'+w.word+'”.'; }
+
+    document.getElementById('shuffleBtn').addEventListener('click', ()=>{ state.words = shuffle(state.words); renderWords(); save(); status.textContent='Shuffled.'; });
+    document.getElementById('addWordBtn').addEventListener('click', ()=>{ const w=prompt('Word:'); if(!w) return; const d=prompt('Definition:')||''; state.words.push({word:w.trim(),def:d}); renderWords(); save(); });
+    document.getElementById('resetBtn').addEventListener('click', ()=>{ if(!confirm('Reset to curated list?')) return; state.words = INITIAL_WORDS.slice(); renderWords(); save(); status.textContent='Reset.'; });
+    document.getElementById('checkBtn').addEventListener('click', ()=>{ let total=0,correct=0; [...slotsEl.querySelectorAll('.slot')].forEach(s=>{ const exp = s.querySelector('.expected').textContent.replace('expected: ','').trim(); const ans = s.querySelector('input').value.trim(); const fb = s.querySelector('.fb'); if(!exp && !ans){ fb.textContent=''; return;} total++; if(exp){ if(ans.toLowerCase()===exp.toLowerCase()){ fb.textContent='Correct'; fb.style.color='green'; correct++; } else { fb.textContent='Wrong — expected: '+exp; fb.style.color='#d23'; } } else { const found = state.words.find(w=> w.word.toLowerCase()===ans.toLowerCase()); if(found){ fb.textContent='Matched: '+found.word; fb.style.color='green'; correct++; } else { fb.textContent='No match'; fb.style.color='#d23'; } } }); status.textContent = `Checked — ${correct}/${total} correct`; });
+
+    document.getElementById('quizBtn').addEventListener('click', ()=>{ const picks = sample(state.words, state.slots); [...slotsEl.querySelectorAll('.slot')].forEach((s,i)=>{ const w=picks[i]; s.dataset.assigned=''; s.querySelector('.definition').textContent = w ? w.def : '—'; s.querySelector('input').value=''; s.querySelector('.expected').textContent = ''; s.querySelector('.fb').textContent=''; }); status.textContent='Quiz started.'; });
+    document.getElementById('exportBtn').addEventListener('click', ()=>{ const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='rsj_vocab.json'; a.click(); URL.revokeObjectURL(url); status.textContent='Exported.'; });
+
+    function shuffle(a){ const b=a.slice(); for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]];} return b;} function sample(a,n){ return shuffle(a).slice(0,n); }
+    function speak(t){ if(!('speechSynthesis' in window)) return alert('No speech support'); const u=new SpeechSynthesisUtterance(t); u.lang='en-US'; window.speechSynthesis.cancel(); window.speechSynthesis.speak(u); }
+
+    renderWords(); renderSlots(); setInterval(save,4000);
+  </script>
+</body>
+</html>
